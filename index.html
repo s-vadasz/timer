@@ -2,60 +2,88 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#f8f8f8">
     <title>Timer</title>
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
         }
 
-        body {
+        html, body {
             font-family: 'Helvetica Neue', Arial, sans-serif;
             background: #f8f8f8;
             color: #2a2a2a;
             overflow: hidden;
             height: 100vh;
-            display: flex;
+            height: 100dvh;
+            width: 100%;
             touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            display: flex;
         }
 
         .container {
             display: flex;
             flex-direction: column;
-            height: 100vh;
-            width: 100vw;
-            padding: 32px 24px 24px 24px;
+            height: 100%;
+            width: 100%;
+            padding:
+                max(32px, calc(env(safe-area-inset-top) + 16px))
+                max(24px, env(safe-area-inset-right))
+                max(24px, env(safe-area-inset-bottom))
+                max(24px, env(safe-area-inset-left));
             background: #f8f8f8;
             position: relative;
         }
 
         .control-bar {
             display: flex;
-            justify-content: flex-start;
+            justify-content: space-between;
             align-items: center;
             margin-bottom: 40px;
             height: 32px;
         }
 
-        .start-pause-btn {
+        .control-btn {
             background: none;
             border: none;
             color: #2a2a2a;
+            font-family: inherit;
             font-size: 12px;
             font-weight: 400;
             letter-spacing: 0.8px;
             cursor: pointer;
             text-transform: lowercase;
-            padding: 0;
+            padding: 12px 16px;
+            margin: -12px -16px;
             transition: opacity 0.2s ease;
         }
 
-        .start-pause-btn:hover {
-            opacity: 0.6;
+        .control-btn:hover,
+        .control-btn:active {
+            opacity: 0.5;
+        }
+
+        .reset-btn {
+            color: #888;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .reset-btn.visible {
+            visibility: visible;
+            pointer-events: auto;
         }
 
         .main-area {
@@ -78,8 +106,8 @@
             justify-content: center;
             background: #ffffff;
             border: 1px solid #ffffff;
-            transition: all 0.4s ease;
             margin-bottom: 60px;
+            contain: layout style;
         }
 
         .timer-display {
@@ -88,6 +116,8 @@
             color: #2a2a2a;
             letter-spacing: -1px;
             font-family: 'Helvetica Neue', Arial, sans-serif;
+            font-variant-numeric: tabular-nums;
+            line-height: 1;
         }
 
         .progress-ring {
@@ -97,13 +127,13 @@
             width: 290px;
             height: 290px;
             transform: rotate(-90deg);
+            pointer-events: none;
         }
 
         .progress-ring-circle {
             fill: none;
             stroke-width: 12;
             stroke-linecap: round;
-            transition: stroke-dashoffset 1s linear;
         }
 
         .progress-bg {
@@ -112,6 +142,7 @@
 
         .progress-bar {
             stroke: #22c55e;
+            will-change: stroke-dashoffset;
         }
 
         .progress-bar.red {
@@ -130,7 +161,7 @@
             height: 10px;
             border-radius: 50%;
             background: #ddd;
-            transition: background 0.2s ease;
+            transition: background-color 0.2s ease;
         }
 
         .dot.active {
@@ -143,15 +174,16 @@
 
         .completion-overlay {
             position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
+            inset: 0;
             background: rgba(248, 248, 248, 0.95);
             display: none;
             align-items: center;
             justify-content: center;
             z-index: 1000;
+        }
+
+        .completion-overlay.visible {
+            display: flex;
         }
 
         .completion-content {
@@ -171,16 +203,20 @@
             background: none;
             border: none;
             color: #2a2a2a;
+            font-family: inherit;
             font-size: 12px;
             font-weight: 400;
             letter-spacing: 0.8px;
             cursor: pointer;
             text-transform: lowercase;
+            padding: 12px 20px;
+            margin: -12px -20px;
             transition: opacity 0.2s ease;
         }
 
-        .restart-btn:hover {
-            opacity: 0.6;
+        .restart-btn:hover,
+        .restart-btn:active {
+            opacity: 0.5;
         }
 
         /* Force portrait orientation */
@@ -191,7 +227,7 @@
                 top: 50%;
                 left: 50%;
                 transform: translate(-50%, -50%);
-                background: rgba(0,0,0,0.9);
+                background: rgba(0, 0, 0, 0.9);
                 color: white;
                 padding: 20px;
                 border-radius: 8px;
@@ -199,7 +235,7 @@
                 font-size: 16px;
                 text-align: center;
             }
-            
+
             .container {
                 opacity: 0.1;
             }
@@ -209,19 +245,20 @@
 <body>
     <div class="container">
         <div class="control-bar">
-            <button class="start-pause-btn" id="startPauseBtn">start</button>
+            <button class="control-btn" id="startPauseBtn" type="button">start</button>
+            <button class="control-btn reset-btn" id="resetBtn" type="button">reset</button>
         </div>
 
         <div class="main-area">
             <div class="timer-circle" id="timerCircle">
-                <svg class="progress-ring">
+                <svg class="progress-ring" viewBox="0 0 290 290" aria-hidden="true">
                     <circle class="progress-ring-circle progress-bg" cx="145" cy="145" r="132"></circle>
-                    <circle class="progress-ring-circle progress-bar" id="progressBar" cx="145" cy="145" r="132" 
+                    <circle class="progress-ring-circle progress-bar" id="progressBar" cx="145" cy="145" r="132"
                             stroke-dasharray="829.38" stroke-dashoffset="829.38"></circle>
                 </svg>
                 <div class="timer-display" id="timerDisplay">1:00</div>
             </div>
-            
+
             <div class="status-dots" id="statusDots">
                 <div class="dot active"></div>
                 <div class="dot"></div>
@@ -236,249 +273,395 @@
         </div>
     </div>
 
-    <div class="completion-overlay" id="completionOverlay">
+    <div class="completion-overlay" id="completionOverlay" aria-live="polite">
         <div class="completion-content">
             <h2>session complete</h2>
-            <button class="restart-btn" onclick="restartWorkout()">restart</button>
+            <button class="restart-btn" id="restartBtn" type="button">restart</button>
         </div>
     </div>
 
     <script>
-        class Timer {
-            constructor() {
-                this.phases = [
-                    { duration: 60, type: 'green', name: 'recovery' },
-                    { duration: 240, type: 'red', name: 'intensity' },
-                    { duration: 180, type: 'green', name: 'recovery' },
-                    { duration: 240, type: 'red', name: 'intensity' },
-                    { duration: 180, type: 'green', name: 'recovery' },
-                    { duration: 240, type: 'red', name: 'intensity' },
-                    { duration: 180, type: 'green', name: 'recovery' },
-                    { duration: 240, type: 'red', name: 'intensity' },
-                    { duration: 60, type: 'green', name: 'recovery' }
-                ];
-                
-                this.currentPhase = 0;
-                this.timeLeft = this.phases[0].duration;
-                this.running = false;
-                this.interval = null;
-                this.wakeLock = null;
-                
-                this.init();
-                this.render();
-                this.requestWakeLock();
-            }
+        (() => {
+            'use strict';
 
-            async requestWakeLock() {
-                try {
-                    if ('wakeLock' in navigator) {
-                        this.wakeLock = await navigator.wakeLock.request('screen');
-                        console.log('Screen wake lock active');
-                        
-                        // Re-request wake lock when visibility changes
-                        document.addEventListener('visibilitychange', async () => {
-                            if (this.wakeLock !== null && document.visibilityState === 'visible') {
-                                this.wakeLock = await navigator.wakeLock.request('screen');
+            const STORAGE_KEY = 'interval_timer_state_v1';
+            const PAUSED_EXPIRY_MS = 2 * 60 * 60 * 1000;   // 2h
+            const COMPLETED_GRACE_MS = 30 * 60 * 1000;     // 30m
+            const CIRCUMFERENCE = 2 * Math.PI * 132;       // 829.38046...
+
+            const PHASES = [
+                { duration: 60,  type: 'green', name: 'recovery'  },
+                { duration: 240, type: 'red',   name: 'intensity' },
+                { duration: 180, type: 'green', name: 'recovery'  },
+                { duration: 240, type: 'red',   name: 'intensity' },
+                { duration: 180, type: 'green', name: 'recovery'  },
+                { duration: 240, type: 'red',   name: 'intensity' },
+                { duration: 180, type: 'green', name: 'recovery'  },
+                { duration: 240, type: 'red',   name: 'intensity' },
+                { duration: 60,  type: 'green', name: 'recovery'  }
+            ];
+
+            // Precompute exact millisecond boundaries for O(1) deterministic phase lookup
+            let cumulativeMs = 0;
+            const TIMELINE = PHASES.map((phase) => {
+                const durationMs = phase.duration * 1000;
+                const entry = {
+                    ...phase,
+                    durationMs,
+                    startMs: cumulativeMs,
+                    endMs: cumulativeMs + durationMs
+                };
+                cumulativeMs += durationMs;
+                return entry;
+            });
+            const TOTAL_DURATION_MS = cumulativeMs;
+
+            class IntervalTimer {
+                constructor() {
+                    this.running = false;
+                    this.completed = false;
+                    this.elapsedMs = 0;
+                    this.startedAt = null;
+                    this.rafId = null;
+                    this.wakeLock = null;
+                    this.wakeLockPending = false;
+
+                    // Cached render state to avoid redundant DOM writes
+                    this.lastRenderedText = '';
+                    this.lastRenderedPhase = -1;
+
+                    this.startBtn = document.getElementById('startPauseBtn');
+                    this.resetBtn = document.getElementById('resetBtn');
+                    this.restartBtn = document.getElementById('restartBtn');
+                    this.display = document.getElementById('timerDisplay');
+                    this.progress = document.getElementById('progressBar');
+                    this.dots = Array.from(document.getElementById('statusDots').children);
+                    this.overlay = document.getElementById('completionOverlay');
+
+                    this.progress.style.strokeDasharray = CIRCUMFERENCE.toFixed(2);
+
+                    this.bindEvents();
+                    this.restoreState();
+                    this.syncAndRender();
+
+                    if (this.running) {
+                        this.startLoop();
+                        this.acquireWakeLock();
+                    }
+                }
+
+                bindEvents() {
+                    this.startBtn.addEventListener('click', () => this.toggle());
+                    this.resetBtn.addEventListener('click', () => this.reset());
+                    this.restartBtn.addEventListener('click', () => this.reset());
+
+                    // Re-sync clock & wake lock immediately when returning from Spotify / background / lock screen
+                    document.addEventListener('visibilitychange', () => {
+                        if (document.visibilityState === 'visible') {
+                            this.handleForeground();
+                        } else {
+                            this.handleBackground();
+                        }
+                    });
+
+                    window.addEventListener('pageshow', () => this.handleForeground());
+                    window.addEventListener('focus', () => this.handleForeground());
+                    window.addEventListener('pagehide', () => this.handleBackground());
+
+                    // If Safari reloaded a running session, Wake Lock may need a user gesture
+                    document.addEventListener('pointerdown', () => {
+                        if (this.running && !this.wakeLock) {
+                            this.acquireWakeLock();
+                        }
+                    }, { passive: true });
+                }
+
+                getTotalElapsedMs(now = Date.now()) {
+                    if (this.completed) return TOTAL_DURATION_MS;
+                    if (!this.running || this.startedAt === null) {
+                        return Math.max(0, Math.min(this.elapsedMs, TOTAL_DURATION_MS));
+                    }
+                    const total = this.elapsedMs + Math.max(0, now - this.startedAt);
+                    return Math.min(total, TOTAL_DURATION_MS);
+                }
+
+                getPhaseState(totalElapsedMs) {
+                    if (totalElapsedMs >= TOTAL_DURATION_MS) {
+                        const lastIdx = TIMELINE.length - 1;
+                        return {
+                            phaseIndex: lastIdx,
+                            phase: TIMELINE[lastIdx],
+                            phaseElapsedMs: TIMELINE[lastIdx].durationMs,
+                            phaseRemainingMs: 0,
+                            done: true
+                        };
+                    }
+
+                    for (let i = 0; i < TIMELINE.length; i++) {
+                        const phase = TIMELINE[i];
+                        if (totalElapsedMs < phase.endMs) {
+                            const phaseElapsedMs = totalElapsedMs - phase.startMs;
+                            return {
+                                phaseIndex: i,
+                                phase,
+                                phaseElapsedMs,
+                                phaseRemainingMs: phase.durationMs - phaseElapsedMs,
+                                done: false
+                            };
+                        }
+                    }
+
+                    const lastIdx = TIMELINE.length - 1;
+                    return {
+                        phaseIndex: lastIdx,
+                        phase: TIMELINE[lastIdx],
+                        phaseElapsedMs: TIMELINE[lastIdx].durationMs,
+                        phaseRemainingMs: 0,
+                        done: true
+                    };
+                }
+
+                toggle() {
+                    if (this.running) {
+                        this.pause();
+                    } else {
+                        this.start();
+                    }
+                }
+
+                start() {
+                    if (this.completed) {
+                        this.reset();
+                    }
+                    this.running = true;
+                    this.startedAt = Date.now();
+                    this.saveState();
+                    this.updateControls();
+                    this.acquireWakeLock();
+                    this.startLoop();
+                }
+
+                pause() {
+                    if (this.running && this.startedAt !== null) {
+                        this.elapsedMs = this.getTotalElapsedMs();
+                    }
+                    this.running = false;
+                    this.startedAt = null;
+                    this.stopLoop();
+                    this.releaseWakeLock();
+                    this.saveState();
+                    this.updateControls();
+                    this.syncAndRender();
+                }
+
+                complete() {
+                    this.running = false;
+                    this.completed = true;
+                    this.elapsedMs = TOTAL_DURATION_MS;
+                    this.startedAt = null;
+                    this.stopLoop();
+                    this.releaseWakeLock();
+                    this.clearState();
+                    this.updateControls();
+                    this.overlay.classList.add('visible');
+                }
+
+                reset() {
+                    this.running = false;
+                    this.completed = false;
+                    this.elapsedMs = 0;
+                    this.startedAt = null;
+                    this.stopLoop();
+                    this.releaseWakeLock();
+                    this.clearState();
+                    this.overlay.classList.remove('visible');
+                    this.updateControls();
+                    this.syncAndRender();
+                }
+
+                startLoop() {
+                    this.stopLoop();
+                    const frame = () => {
+                        if (!this.running) return;
+                        this.syncAndRender();
+                        if (this.running && document.visibilityState === 'visible') {
+                            this.rafId = requestAnimationFrame(frame);
+                        }
+                    };
+                    this.rafId = requestAnimationFrame(frame);
+                }
+
+                stopLoop() {
+                    if (this.rafId !== null) {
+                        cancelAnimationFrame(this.rafId);
+                        this.rafId = null;
+                    }
+                }
+
+                handleBackground() {
+                    // Stop rAF loop while hidden to avoid wasted wakeups; wall-clock Date.now() keeps exact time
+                    this.stopLoop();
+                    if (this.running || this.elapsedMs > 0) {
+                        this.saveState();
+                    }
+                }
+
+                handleForeground() {
+                    this.syncAndRender();
+                    if (this.running) {
+                        this.acquireWakeLock();
+                        this.startLoop();
+                    }
+                }
+
+                updateControls() {
+                    this.startBtn.textContent = this.running ? 'pause' : 'start';
+                    const showReset = !this.running && !this.completed && this.elapsedMs > 0;
+                    this.resetBtn.classList.toggle('visible', showReset);
+                }
+
+                syncAndRender() {
+                    const totalElapsedMs = this.getTotalElapsedMs();
+                    const state = this.getPhaseState(totalElapsedMs);
+
+                    if (state.done && !this.completed) {
+                        this.renderState(state);
+                        this.complete();
+                        return;
+                    }
+
+                    this.renderState(state);
+                    this.updateControls();
+                }
+
+                renderState(state) {
+                    const { phaseIndex, phase, phaseElapsedMs, phaseRemainingMs } = state;
+
+                    // Format countdown: ceil ensures each second displays for a full 1.000s and phase lasts exact duration
+                    const totalSeconds = Math.ceil(phaseRemainingMs / 1000);
+                    const minutes = Math.floor(totalSeconds / 60);
+                    const seconds = totalSeconds % 60;
+                    const text = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+
+                    if (text !== this.lastRenderedText) {
+                        this.display.textContent = text;
+                        this.lastRenderedText = text;
+                    }
+
+                    // Smooth ring progress driven directly by wall-clock milliseconds
+                    const ratio = phase.durationMs > 0 ? phaseElapsedMs / phase.durationMs : 1;
+                    const offset = CIRCUMFERENCE * (1 - ratio);
+                    this.progress.style.strokeDashoffset = offset.toFixed(2);
+
+                    // Only touch phase classes & dots when phase actually changes
+                    if (phaseIndex !== this.lastRenderedPhase) {
+                        this.progress.classList.toggle('red', phase.type === 'red');
+                        for (let i = 0; i < this.dots.length; i++) {
+                            if (i < phaseIndex) {
+                                this.dots[i].className = 'dot done';
+                            } else if (i === phaseIndex) {
+                                this.dots[i].className = 'dot active';
+                            } else {
+                                this.dots[i].className = 'dot';
+                            }
+                        }
+                        this.lastRenderedPhase = phaseIndex;
+                    }
+                }
+
+                // Native Screen Wake Lock only — never touches iOS audio session (Spotify/Music unaffected)
+                async acquireWakeLock() {
+                    if (!this.running || document.visibilityState !== 'visible') return;
+                    if (!('wakeLock' in navigator) || this.wakeLock || this.wakeLockPending) return;
+
+                    this.wakeLockPending = true;
+                    try {
+                        const sentinel = await navigator.wakeLock.request('screen');
+                        if (!this.running) {
+                            sentinel.release().catch(() => {});
+                            return;
+                        }
+                        this.wakeLock = sentinel;
+                        sentinel.addEventListener('release', () => {
+                            if (this.wakeLock === sentinel) {
+                                this.wakeLock = null;
                             }
                         });
+                    } catch (_) {
+                        // Wake Lock unavailable or blocked (e.g. Low Power Mode) — fail silently
+                    } finally {
+                        this.wakeLockPending = false;
                     }
-                } catch (err) {
-                    console.log('Wake lock not supported or failed:', err);
                 }
-            }
 
-            init() {
-                this.startBtn = document.getElementById('startPauseBtn');
-                this.display = document.getElementById('timerDisplay');
-                this.circle = document.getElementById('timerCircle');
-                this.progress = document.getElementById('progressBar');
-                this.dots = document.getElementById('statusDots');
-                this.overlay = document.getElementById('completionOverlay');
-                
-                this.startBtn.addEventListener('click', () => this.toggle());
-            }
-
-            toggle() {
-                if (this.running) {
-                    this.pause();
-                } else {
-                    this.start();
+                releaseWakeLock() {
+                    if (this.wakeLock) {
+                        const sentinel = this.wakeLock;
+                        this.wakeLock = null;
+                        sentinel.release().catch(() => {});
+                    }
                 }
-            }
 
-            start() {
-                this.running = true;
-                this.startBtn.textContent = 'pause';
-                this.interval = setInterval(() => this.tick(), 1000);
-            }
-
-            pause() {
-                this.running = false;
-                this.startBtn.textContent = 'start';
-                clearInterval(this.interval);
-            }
-
-            tick() {
-                this.timeLeft--;
-                
-                if (this.timeLeft < 0) {
-                    this.nextPhase();
-                } else {
-                    this.render();
+                saveState() {
+                    try {
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                            running: this.running,
+                            elapsedMs: this.elapsedMs,
+                            startedAt: this.startedAt,
+                            savedAt: Date.now()
+                        }));
+                    } catch (_) {
+                        // Ignore storage quota / private mode errors
+                    }
                 }
-            }
 
-            nextPhase() {
-                this.currentPhase++;
-                
-                if (this.currentPhase >= this.phases.length) {
-                    this.complete();
-                    return;
+                clearState() {
+                    try {
+                        localStorage.removeItem(STORAGE_KEY);
+                    } catch (_) {}
                 }
-                
-                this.timeLeft = this.phases[this.currentPhase].duration;
-                this.render();
-            }
 
-            complete() {
-                this.pause();
-                this.overlay.style.display = 'flex';
-                // Release wake lock when session completes
-                if (this.wakeLock) {
-                    this.wakeLock.release();
-                    this.wakeLock = null;
-                }
-            }
+                restoreState() {
+                    try {
+                        const raw = localStorage.getItem(STORAGE_KEY);
+                        if (!raw) return;
+                        const saved = JSON.parse(raw);
+                        if (!saved || typeof saved.elapsedMs !== 'number') {
+                            this.clearState();
+                            return;
+                        }
 
-            updateButtonColor() {
-                const phase = this.phases[this.currentPhase];
-                if (phase.type === 'red') {
-                    this.startBtn.classList.add('red');
-                } else {
-                    this.startBtn.classList.remove('red');
-                }
-            }
+                        const now = Date.now();
 
-            render() {
-                const phase = this.phases[this.currentPhase];
-                const minutes = Math.floor(this.timeLeft / 60);
-                const seconds = this.timeLeft % 60;
-                
-                // Update display
-                this.display.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
-                
-                // Update progress bar color
-                if (phase.type === 'red') {
-                    this.progress.classList.add('red');
-                } else {
-                    this.progress.classList.remove('red');
-                }
-                
-                // Update progress
-                const elapsed = phase.duration - this.timeLeft;
-                const circumference = 829.38;
-                const offset = circumference - (elapsed / phase.duration) * circumference;
-                this.progress.style.strokeDashoffset = offset;
-                
-                // Update dots
-                const dots = this.dots.children;
-                for (let i = 0; i < dots.length; i++) {
-                    if (i < this.currentPhase) {
-                        dots[i].className = 'dot done';
-                    } else if (i === this.currentPhase) {
-                        dots[i].className = 'dot active';
-                    } else {
-                        dots[i].className = 'dot';
+                        if (saved.running && typeof saved.startedAt === 'number') {
+                            const totalElapsed = saved.elapsedMs + Math.max(0, now - saved.startedAt);
+                            if (totalElapsed < TOTAL_DURATION_MS) {
+                                this.running = true;
+                                this.elapsedMs = saved.elapsedMs;
+                                this.startedAt = saved.startedAt;
+                            } else if (totalElapsed < TOTAL_DURATION_MS + COMPLETED_GRACE_MS) {
+                                this.completed = true;
+                                this.elapsedMs = TOTAL_DURATION_MS;
+                                this.overlay.classList.add('visible');
+                                this.clearState();
+                            } else {
+                                this.clearState();
+                            }
+                        } else if (!saved.running && saved.elapsedMs > 0) {
+                            if (typeof saved.savedAt === 'number' && (now - saved.savedAt) < PAUSED_EXPIRY_MS) {
+                                this.elapsedMs = Math.min(saved.elapsedMs, TOTAL_DURATION_MS);
+                            } else {
+                                this.clearState();
+                            }
+                        }
+                    } catch (_) {
+                        this.clearState();
                     }
                 }
             }
 
-            reset() {
-                this.pause();
-                this.currentPhase = 0;
-                this.timeLeft = this.phases[0].duration;
-                this.render();
-                this.overlay.style.display = 'none';
-                this.requestWakeLock(); // Re-request wake lock for new session
-            }
-        }
-
-        const timer = new Timer();
-
-        function restartWorkout() {
-            timer.reset();
-        }
-
-        // Prevent zoom
-        let lastTouch = 0;
-        document.addEventListener('touchend', function (e) {
-            const now = (new Date()).getTime();
-            if (now - lastTouch <= 300) {
-                e.preventDefault();
-            }
-            lastTouch = now;
-        }, false);
-
-        // Enhanced screen wake for iOS
-        function keepScreenAwake() {
-            // Method 1: Wake Lock API
-            if ('wakeLock' in navigator) {
-                navigator.wakeLock.request('screen').catch(() => {});
-            }
-            
-            // Method 2: Video method for iOS Safari
-            const video = document.createElement('video');
-            video.setAttribute('muted', '');
-            video.setAttribute('playsinline', '');
-            video.setAttribute('webkit-playsinline', '');
-            video.style.position = 'absolute';
-            video.style.top = '-1px';
-            video.style.left = '-1px';
-            video.style.width = '1px';
-            video.style.height = '1px';
-            video.style.opacity = '0.01';
-            video.loop = true;
-            
-            // Create a very short looping video
-            video.src = 'data:video/mp4;base64,AAAAIGZ0eXBtcDQyAAACAGlzb21pc28yYXZjMWdlb20AAAB4bW9vdgAAAGxtdmhkAAAAAAAAAAAAAAAAAAAAASwAAAAAAQAAAQAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAUAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAC5';
-            
-            document.body.appendChild(video);
-            video.play().catch(() => {});
-            
-            // Method 3: Audio context for additional wake
-            try {
-                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-                const oscillator = audioContext.createOscillator();
-                const gainNode = audioContext.createGain();
-                oscillator.connect(gainNode);
-                gainNode.connect(audioContext.destination);
-                gainNode.gain.value = 0.001; // Very quiet
-                oscillator.frequency.value = 20000; // Inaudible frequency
-                oscillator.start();
-            } catch (e) {}
-            
-            // Method 4: Periodic user interaction simulation
-            setInterval(() => {
-                if (timer.running) {
-                    // Trigger a tiny invisible element
-                    const dummy = document.createElement('div');
-                    dummy.style.position = 'absolute';
-                    dummy.style.top = '-1px';
-                    dummy.style.left = '-1px';
-                    dummy.style.width = '1px';
-                    dummy.style.height = '1px';
-                    dummy.style.opacity = '0';
-                    document.body.appendChild(dummy);
-                    dummy.scrollIntoView();
-                    setTimeout(() => document.body.removeChild(dummy), 100);
-                }
-            }, 15000); // Every 15 seconds
-        }
-
-        // Start wake methods immediately and on first interaction
-        keepScreenAwake();
-        document.addEventListener('touchstart', keepScreenAwake, { once: true });
-        document.addEventListener('click', keepScreenAwake, { once: true });
+            window.__timer = new IntervalTimer();
+        })();
     </script>
 </body>
 </html>
